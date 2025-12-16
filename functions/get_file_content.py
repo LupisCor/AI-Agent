@@ -1,4 +1,5 @@
 import os
+from config import MAX_CHARS
 
 def get_file_content(working_directory, file_path):
     abs_working_directory = os.path.abspath(working_directory)
@@ -8,7 +9,6 @@ def get_file_content(working_directory, file_path):
     if not os.path.isfile(full_path):
         return f'Error: File not found or is not a regular file: "{file_path}"'
     try:
-        MAX_CHARS = 10000
         with open(full_path, "r") as f:
             file_content_string = f.read(MAX_CHARS)
             if f.read(1):
