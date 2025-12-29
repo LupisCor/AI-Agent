@@ -1,4 +1,5 @@
 import os
+from google.genai import types
 
 def write_file(working_directory, file_path, content):
     abs_working_directory = os.path.abspath(working_directory)
@@ -15,3 +16,22 @@ def write_file(working_directory, file_path, content):
         return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
     except Exception as e:
         return f"Error writing files: {e}"
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description=f"Write content to designated file (overwrites previous content)",
+    parameters=types.Schema(
+        required=["file_path", "content"],
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="File path to editable file, relative to the working directory",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="Content to be writted to designated file",
+            ),
+        },
+    ),
+)
