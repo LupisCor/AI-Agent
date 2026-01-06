@@ -1,4 +1,5 @@
 import os
+import sys
 import argparse
 from dotenv import load_dotenv
 from google import genai
@@ -24,7 +25,15 @@ def main():
     messages = [types.Content(role="user", parts=[types.Part(text = args.user_prompt)])]
     if args.verbose:
         print(f"User prompt: {args.user_prompt}\n")
-    generate_content(client, messages, args.verbose)
+    
+    for _ in range(20):
+        status = generate_content(client, messages, args.verbose)
+        if status == "finished":
+            break
+    else:
+        print("Maximum number of iterations reached")
+        sys.exit(1)
+
 
 def generate_content(client, messages, verbose):
     response = client.models.generate_content(
@@ -35,6 +44,9 @@ def generate_content(client, messages, verbose):
         ),
     )
 
+    if response.candidates:
+        for candidate in response.candidates:
+            messages.append(candidate.content)
 
     if not response.usage_metadata:
         raise RuntimeError("No Metadata Retrieved")
@@ -46,7 +58,7 @@ def generate_content(client, messages, verbose):
     if not response.function_calls:
         print("Response:")
         print(response.text)
-        return
+        return "finished"
     
     function_responses = []
     for function_call in response.function_calls:
@@ -59,10 +71,14 @@ def generate_content(client, messages, verbose):
         ):
             raise RuntimeError(f"Empty function response for {function_call.name}")
 
+        print(f"-> {function_call.name}")
         if verbose:
             print(f"-> {function_call_result.parts[0].function_response.response}")
 
         function_responses.append(function_call_result.parts[0])
+
+    messages.append(types.Content(role="user", parts=function_responses))
+    return "continue"
 
 if __name__ == "__main__":
     main()
